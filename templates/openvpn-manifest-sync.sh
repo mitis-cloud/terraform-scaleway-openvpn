@@ -155,7 +155,12 @@ if [[ -S $MGMT_SOCKET ]]; then
     die "socat is not installed, so revoked clients cannot be disconnected"
   fi
 
-  connected=$(printf 'status 2\nquit\n' | socat -T 10 - "UNIX-CONNECT:$MGMT_SOCKET" |
+  if ! mgmt_status=$(printf 'status 2\nquit\n' | socat -T 10 - "UNIX-CONNECT:$MGMT_SOCKET" 2>/dev/null); then
+    log "management socket $MGMT_SOCKET refused a connection, so no session was checked for revocation"
+    mgmt_status=""
+  fi
+
+  connected=$(printf '%s\n' "$mgmt_status" |
     awk -F, '$1 == "CLIENT_LIST" && $2 != "Common Name" { print $2 }' | sort -u)
 
   while read -r active; do
@@ -171,7 +176,9 @@ if [[ -S $MGMT_SOCKET ]]; then
     done
     if ((authorized == 0)); then
       log "disconnecting revoked client '$active'"
-      printf 'kill %s\nquit\n' "$active" | socat -T 10 - "UNIX-CONNECT:$MGMT_SOCKET" >/dev/null
+      if ! printf 'kill %s\nquit\n' "$active" | socat -T 10 - "UNIX-CONNECT:$MGMT_SOCKET" >/dev/null 2>&1; then
+      log "could not disconnect revoked client '$active' through $MGMT_SOCKET"
+    fi
     fi
   done <<<"$connected"
 else
