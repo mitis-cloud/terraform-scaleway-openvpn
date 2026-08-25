@@ -4,6 +4,7 @@ set -euo pipefail
 
 readonly MANIFEST_ENV=/etc/openvpn-scaleway/manifest.env
 readonly S3_ENV=/etc/openvpn-scaleway/s3.env
+readonly MGMT_SETTLE_SECONDS=2
 readonly TAG=openvpn-manifest-sync
 readonly CN_PATTERN='^[a-z0-9][a-z0-9._-]{2,62}$'
 readonly DOWNLOAD_ATTEMPTS=3
@@ -155,7 +156,14 @@ if [[ -S $MGMT_SOCKET ]]; then
     die "socat is not installed, so revoked clients cannot be disconnected"
   fi
 
-  if ! mgmt_status=$(printf 'status 2\nquit\n' | socat -T 10 - "UNIX-CONNECT:$MGMT_SOCKET" 2>/dev/null); then
+  mgmt_command() {
+    { printf '%s\n' "$1"
+      sleep "$MGMT_SETTLE_SECONDS"
+      printf 'quit\n'
+    } | socat -t "$MGMT_SETTLE_SECONDS" -T 15 - "UNIX-CONNECT:$MGMT_SOCKET" 2>/dev/null
+  }
+
+  if ! mgmt_status=$(mgmt_command 'status 2'); then
     log "management socket $MGMT_SOCKET refused a connection, so no session was checked for revocation"
     mgmt_status=""
   fi
@@ -176,9 +184,10 @@ if [[ -S $MGMT_SOCKET ]]; then
     done
     if ((authorized == 0)); then
       log "disconnecting revoked client '$active'"
-      if ! printf 'kill %s\nquit\n' "$active" | socat -T 10 - "UNIX-CONNECT:$MGMT_SOCKET" >/dev/null 2>&1; then
-      log "could not disconnect revoked client '$active' through $MGMT_SOCKET"
-    fi
+      if ! kill_result=$(mgmt_command "kill $active") ||
+        ! printf '%s\n' "$kill_result" | grep -q '^SUCCESS'; then
+        log "could not disconnect revoked client '$active' through $MGMT_SOCKET"
+      fi
     fi
   done <<<"$connected"
 else
