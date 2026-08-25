@@ -74,6 +74,11 @@ locals {
   private_ip            = one(scaleway_ipam_ip.this[*].address)
   private_prefix_length = one([for cidr in scaleway_ipam_ip.this[*].address_cidr : try(split("/", cidr)[1], "")])
 
+  # Scaleway resource IDs are {region}/{uuid}, but the S3 SSE-KMS field wants the bare
+  # UUID. Passing the composite form is accepted at apply and then fails every PutObject
+  # with an opaque HTTP 500 InternalError.
+  kms_key_uuid = one([for id in scaleway_key_manager_key.profiles[*].id : element(split("/", id), length(split("/", id)) - 1)])
+
   manifest_content = local.enabled ? join("\n", concat(
     sort(values(local.client_common_names)),
     [""],
@@ -459,7 +464,7 @@ resource "scaleway_object_bucket_server_side_encryption_configuration" "this" {
     bucket_key_enabled = true
 
     apply_server_side_encryption_by_default {
-      kms_master_key_id = scaleway_key_manager_key.profiles[0].id
+      kms_master_key_id = local.kms_key_uuid
       sse_algorithm     = "aws:kms"
     }
   }
