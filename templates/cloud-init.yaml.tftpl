@@ -1,0 +1,28 @@
+#cloud-config
+package_update: true
+package_upgrade: false
+packages:
+  - openvpn
+  - nftables
+  - awscli
+  - socat
+  - ca-certificates
+  - netplan.io
+
+write_files:
+%{ for file in files ~}
+  - path: '${file.path}'
+    owner: 'root:root'
+    permissions: '${file.permissions}'
+    encoding: b64
+    content: ${base64encode(file.content)}
+%{ endfor ~}
+
+runcmd:
+  - [ sysctl, --system ]
+  - [ systemctl, daemon-reload ]
+  - [ systemd-tmpfiles, --create ]
+  - [ systemctl, enable, nftables.service, openvpn-pn-route-guard.service, openvpn-manifest-bootstrap.service, 'openvpn-server@vpn.service', openvpn-manifest-sync.timer ]
+  - [ systemctl, restart, nftables.service ]
+  - [ systemctl, start, openvpn-manifest-sync.timer ]
+  - [ sh, -c, 'systemctl start openvpn-server@vpn.service || echo "openvpn did not start on first boot; openvpn-manifest-sync.timer retries every ${manifest_sync_interval_seconds}s" >&2' ]

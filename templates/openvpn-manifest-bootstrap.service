@@ -1,0 +1,18 @@
+[Unit]
+Description=Initial OpenVPN client authorization manifest synchronisation
+Documentation=https://github.com/mitis-cloud/terraform-scaleway-openvpn
+Wants=network-online.target
+After=network-online.target openvpn-pn-route-guard.service
+Requires=openvpn-pn-route-guard.service
+Before=openvpn-server@vpn.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/openvpn-manifest-sync --strict
+Restart=on-failure
+RestartSec=15s
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

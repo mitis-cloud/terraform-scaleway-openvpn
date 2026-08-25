@@ -1,0 +1,11 @@
+[Unit]
+Description=Periodic OpenVPN client authorization manifest synchronisation
+Documentation=https://github.com/mitis-cloud/terraform-scaleway-openvpn
+Wants=network-online.target openvpn-server@vpn.service
+After=network-online.target openvpn-pn-route-guard.service openvpn-server@vpn.service
+Requires=openvpn-pn-route-guard.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/openvpn-manifest-sync --lenient
+TimeoutStartSec=300

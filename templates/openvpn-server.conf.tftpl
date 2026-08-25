@@ -1,0 +1,30 @@
+port ${listen_port}
+proto udp4
+dev ${tun_device}
+dev-type tun
+topology subnet
+server ${vpn_network} ${vpn_netmask}
+%{ for route in routes ~}
+push "route ${route.network} ${route.netmask}"
+%{ endfor ~}
+ca /etc/openvpn/server/pki/ca.crt
+cert /etc/openvpn/server/pki/server.crt
+key /etc/openvpn/server/pki/server.key
+tls-crypt /etc/openvpn/server/pki/tls-crypt.key
+dh none
+verify-client-cert require
+remote-cert-tls client
+client-config-dir /etc/openvpn/server/ccd
+ccd-exclusive
+data-ciphers AES-256-GCM:AES-128-GCM
+data-ciphers-fallback AES-256-GCM
+auth SHA256
+tls-version-min 1.2
+tls-cert-profile preferred
+keepalive 10 60
+persist-tun
+user nobody
+group nogroup
+management /run/openvpn-server/mgmt.sock unix
+explicit-exit-notify 1
+verb 3

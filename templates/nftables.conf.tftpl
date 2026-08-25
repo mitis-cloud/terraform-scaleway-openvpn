@@ -1,0 +1,41 @@
+#!/usr/sbin/nft -f
+
+flush ruleset
+
+table inet openvpn {
+  set routed_destinations {
+    type ipv4_addr
+    flags interval
+    elements = { ${join(", ", routed_cidrs)} }
+  }
+
+  chain input {
+    type filter hook input priority filter; policy drop;
+
+    iif lo accept
+    ct state invalid drop
+    ct state established,related accept
+    ip protocol icmp accept
+    udp dport ${listen_port} accept
+    udp sport 67 udp dport 68 accept
+    iifname "${tun_device}" ip saddr ${vpn_cidr} ip daddr ${vpn_gateway} accept
+  }
+
+  chain forward {
+    type filter hook forward priority filter; policy drop;
+
+    ct state invalid drop
+    ct state established,related accept
+    iifname "${tun_device}" ip saddr ${vpn_cidr} ip daddr @routed_destinations accept
+  }
+
+  chain output {
+    type filter hook output priority filter; policy accept;
+  }
+
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+
+    ip saddr ${vpn_cidr} oifname != "${tun_device}" masquerade
+  }
+}

@@ -1,0 +1,25 @@
+client
+dev tun
+proto udp
+remote ${endpoint} ${listen_port}
+nobind
+remote-cert-tls server
+verify-x509-name "${server_common_name}" name
+auth SHA256
+data-ciphers AES-256-GCM:AES-128-GCM
+tls-version-min 1.2
+tls-cert-profile preferred
+verb 3
+
+<ca>
+${ca_certificate_pem~}
+</ca>
+<cert>
+${client_certificate_pem~}
+</cert>
+<key>
+${client_private_key_pem~}
+</key>
+<tls-crypt>
+${tls_crypt_key~}
+</tls-crypt>

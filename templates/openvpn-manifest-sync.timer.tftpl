@@ -1,0 +1,12 @@
+[Unit]
+Description=Re-read the OpenVPN client authorization manifest every ${interval_seconds}s
+Documentation=https://github.com/mitis-cloud/terraform-scaleway-openvpn
+
+[Timer]
+OnBootSec=${interval_seconds}s
+OnUnitActiveSec=${interval_seconds}s
+AccuracySec=1s
+Unit=openvpn-manifest-sync.service
+
+[Install]
+WantedBy=timers.target

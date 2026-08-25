@@ -1,0 +1,17 @@
+[Unit]
+Description=Pin the Instance default route to the public interface
+Documentation=https://github.com/mitis-cloud/terraform-scaleway-openvpn
+Wants=network-online.target
+After=network-online.target
+Before=openvpn-manifest-bootstrap.service openvpn-server@vpn.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/openvpn-pn-route-guard
+Restart=on-failure
+RestartSec=10s
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target
