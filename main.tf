@@ -111,6 +111,7 @@ locals {
     vpn_gateway  = cidrhost(var.vpn_cidr, 1)
     routed_cidrs = var.routed_cidrs
     tun_device   = local.tun_device
+    admin_cidrs  = var.admin_ssh_cidrs
   }) : null
 
   network_env = local.enabled ? join("\n", [

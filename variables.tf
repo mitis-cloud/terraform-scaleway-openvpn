@@ -386,3 +386,24 @@ variable "certificate_early_renewal_days" {
     error_message = "`certificate_early_renewal_days` must be between 0 and 365."
   }
 }
+
+variable "admin_ssh_cidrs" {
+  type        = list(string)
+  description = <<-EOT
+    Source ranges permitted to reach SSH on this Instance.
+
+    Intended for **private** ranges only, reached over an existing VPN. SSH is not the
+    control plane here — membership is an OpenTofu apply — but a host with no way in is
+    undiagnosable when cloud-init or the route guard fails, and "use the serial console"
+    is not a workable answer during an outage.
+
+    Leave empty to drop SSH entirely. Never put a public range here: the firewall is the
+    only thing standing between this host and the internet.
+  EOT
+  default     = []
+
+  validation {
+    condition     = alltrue([for c in var.admin_ssh_cidrs : can(cidrhost(c, 0))])
+    error_message = "Each entry in `admin_ssh_cidrs` must be a valid IPv4 CIDR."
+  }
+}

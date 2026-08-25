@@ -17,6 +17,9 @@ table inet openvpn {
     ct state established,related accept
     ip protocol icmp accept
     udp dport ${listen_port} accept
+%{ for cidr in admin_cidrs ~}
+    ip saddr ${cidr} tcp dport 22 accept
+%{ endfor ~}
     udp sport 67 udp dport 68 accept
     iifname "${tun_device}" ip saddr ${vpn_cidr} ip daddr ${vpn_gateway} accept
   }
