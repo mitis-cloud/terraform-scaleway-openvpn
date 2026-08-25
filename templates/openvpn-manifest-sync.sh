@@ -53,7 +53,7 @@ set +a
 export AWS_EC2_METADATA_DISABLED=true
 export AWS_PAGER=""
 
-for binary in aws flock; do
+for binary in python3 flock; do
   if ! command -v "$binary" >/dev/null; then
     die "$binary is not installed"
   fi
@@ -82,8 +82,20 @@ trap cleanup EXIT
 download="$workdir/clients.txt"
 downloaded=0
 for attempt in $(seq 1 "$DOWNLOAD_ATTEMPTS"); do
-  if aws --endpoint-url "$S3_ENDPOINT" s3api get-object \
-    --bucket "$BUCKET_NAME" --key "$MANIFEST_KEY" "$download" >/dev/null; then
+  if python3 - "$S3_ENDPOINT" "$BUCKET_NAME" "$MANIFEST_KEY" "$download" <<'PY'
+import sys
+
+import boto3
+from botocore.config import Config
+
+endpoint, bucket, key, destination = sys.argv[1:5]
+boto3.client(
+    "s3",
+    endpoint_url=endpoint,
+    config=Config(signature_version="s3v4", retries={"max_attempts": 1}),
+).download_file(bucket, key, destination)
+PY
+  then
     downloaded=1
     break
   fi
