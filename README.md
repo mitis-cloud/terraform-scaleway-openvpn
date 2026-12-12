@@ -1,3 +1,10 @@
+<a href="https://mitis.dev/en/open-source/#terraform">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png">
+    <img src="docs/assets/banner-light.png" width="100%" alt="mitis — OpenVPN split tunnel.">
+  </picture>
+</a>
+
 # terraform-scaleway-openvpn
 
 Runs a self-hosted OpenVPN Community server on a Scaleway Instance, generates the whole
@@ -250,6 +257,7 @@ aws --endpoint-url https://s3.fr-par.scw.cloud s3api list-objects-v2 \
 | private\_network\_id | Composite ID of the private network the VPN server attaches to. The reserved private address is booked from this network's IPAM pool, which also fixes the prefix length used to configure the private NIC. | `string` | n/a | yes |
 | routed\_cidrs | Destinations pushed to clients and permitted through the firewall.<br/><br/>This module is split tunnel only: the server never pushes a default route and<br/>never pushes DNS, so anything absent from this list keeps using the client's own<br/>connection. Typical entries are the private network prefix and the `/32` of a<br/>Kapsule public API endpoint that has an ACL pinned to this server's public IP.<br/><br/>`0.0.0.0/0` is rejected. Redirecting the default gateway would turn every laptop's<br/>entire traffic into this Instance's problem, which is exactly what split tunnel<br/>avoids. | `list(string)` | n/a | yes |
 | vpn\_user\_emails | Scaleway IAM user email addresses that get a client certificate and a profile.<br/><br/>Addresses are lowercased and trimmed before use. Each one is resolved through<br/>`data.scaleway_iam_user`, so an address that does not belong to an IAM user of the<br/>Organization fails the plan instead of silently minting a credential.<br/><br/>Membership lives entirely in Object Storage: adding or removing an address rewrites<br/>bucket objects and the authorization manifest, and never touches the Instance or<br/>its cloud-init payload. | `list(string)` | n/a | yes |
+| admin\_ssh\_cidrs | Source ranges permitted to reach SSH on this Instance.<br/><br/>Intended for **private** ranges only, reached over an existing VPN. SSH is not the<br/>control plane here — membership is an OpenTofu apply — but a host with no way in is<br/>undiagnosable when cloud-init or the route guard fails, and "use the serial console"<br/>is not a workable answer during an outage.<br/><br/>Leave empty to drop SSH entirely. Never put a public range here: the firewall is the<br/>only thing standing between this host and the internet. | `list(string)` | `[]` | no |
 | allowed\_client\_cidrs | Source CIDRs allowed to reach the OpenVPN UDP port. Defaults to the whole internet because roaming clients have no fixed address; narrow it when every client egresses from known networks. | `list(string)` | <pre>[<br/>  "0.0.0.0/0"<br/>]</pre> | no |
 | bucket\_admin\_principals | Extra principals granted full access in the bucket policy, written as<br/>`user_id:{uuid}` or `application_id:{uuid}`.<br/><br/>Bucket policies are allow-only: anything the policy does not name is denied, and the<br/>Organization Owner is the sole implicit exception. If the credentials running this<br/>module belong to an IAM application rather than the Owner, list that application here<br/>or the first apply will lock the module out of its own bucket. | `list(string)` | `[]` | no |
 | bucket\_force\_destroy | Allow `terraform destroy` to delete the bucket together with every profile it still holds. | `bool` | `false` | no |
